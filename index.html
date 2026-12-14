@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defendz status</title>
+<meta name="description" content="Whether Defendz SOC monitoring, the client portal, alerts, reports and threat intelligence updates are running.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%23ededed' d='M0 18H125V57H35L41 73H0ZM0 85H41V210L71 196H125V236H0Z'/%3E%3Cpath fill='%23ededed' d='M125 18H253L117 164L57 197L185 57H125ZM125 196H196L239 236H125ZM201 156H253V224L201 174Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root { --page:#141415; --card:#19191b; --raised:#232325; --line:rgba(237,237,237,0.08); --line2:rgba(237,237,237,0.05);
+          --fg:#ededed; --fg2:#a1a1a6; --fg3:#85858b; --amber:#e2a336; --green:#4cc38a; --day:#3a3a3d; --none:#232325; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--fg); font-family:'IBM Plex Sans', system-ui, sans-serif; font-size:13px; line-height:20px; font-variant-numeric:tabular-nums; }
+  .mono { font-family:'IBM Plex Mono', ui-monospace, monospace; }
+  .wrap { min-height:100vh; padding:24px; display:flex; flex-direction:column; }
+  .col { width:100%; max-width:860px; align-self:center; display:flex; flex-direction:column; gap:20px; padding-top:16px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { display:inline-flex; align-items:center; gap:10px; font-size:18px; font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .head { padding:20px 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+  .headline { display:inline-flex; align-items:center; gap:12px; font-size:20px; font-weight:500; }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .when { font-size:12px; color:var(--fg3); }
+  .parts { padding:4px 24px; }
+  .part { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 16px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line2); }
+  .part:last-child { border-bottom:0; }
+  .name { font-size:14px; }
+  .state { font-size:13px; text-align:right; }
+  .note { grid-column:1 / -1; font-size:12px; color:var(--fg3); margin-top:-2px; }
+  .days { grid-column:1 / -1; display:flex; gap:2px; }
+  .days span { flex:1 1 0; height:16px; }
+  .small { font-size:12px; color:var(--fg3); }
+  .small.r { text-align:right; }
+  .past { padding:4px 24px 8px; }
+  .past h2 { display:block; font-size:13px; font-weight:500; margin:0; padding:12px 0 8px; }
+  .item { display:grid; grid-template-columns:76px minmax(0,1fr); gap:12px; align-items:baseline; padding:10px 0; border-top:1px solid var(--line2); }
+  .item .d { font-size:12px; color:var(--fg2); }
+  .item .t { display:flex; flex-direction:column; gap:2px; }
+  #app { display:flex; flex-direction:column; gap:20px; }
+  .foot { font-size:12px; color:var(--fg3); text-align:center; }
+  .loading { display:flex; gap:2px; padding:24px; }
+  .loading span { flex:1 1 0; height:4px; background:var(--raised); animation:seg 1.2s infinite; }
+  @keyframes seg { 50% { background:#3a3a3d; } }
+  @media (prefers-reduced-motion: reduce) { .loading span { animation:none; } }
+  @media (max-width: 480px) { .wrap { padding:16px; } .head, .parts, .past { padding-left:16px; padding-right:16px; } .item { grid-template-columns:60px minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <div class="top">
+      <span class="brand">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" style="flex:none;display:block">
+          <path fill="#ededed" d="M0 18H125V57H35L41 73H0ZM0 85H41V210L71 196H125V236H0Z"/>
+          <path fill="#ededed" d="M125 18H253L117 164L57 197L185 57H125ZM125 196H196L239 236H125ZM201 156H253V224L201 174Z"/>
+        </svg>Defendz status</span>
+    </div>
+    <div id="app" aria-live="polite">
+      <div class="card loading" aria-label="Loading">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <span class="foot">This page is public and shows no client names. It runs on a separate server, so it stays up if the console is down</span>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var PARTS = [
+    ["monitoring", "Monitoring and alerting"],
+    ["portal", "Client portal"],
+    ["alerts", "WhatsApp, phone and email alerts"],
+    ["reports", "Reports"],
+    ["intel", "Threat intelligence updates"]
+  ];
+  var STATE = {
+    running: ["Running", "var(--fg2)"],
+    delayed: ["Running late", "var(--amber)"],
+    down: ["Not working", "var(--amber)"],
+    not_connected: ["Not connected yet", "var(--fg3)"]
+  };
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var WEEK = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function ist(sec) { return new Date(sec * 1000 + 330 * 60000); }          // read with getUTC* = India time
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dayKey(d) { return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+  function pct(ok, total) {
+    if (!total) return "No checks";
+    var v = ok / total * 100;
+    if (v === 100) return "100%";
+    var s = (Math.floor(v * 100) / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    return s + "%";
+  }
+  function getJson(path) {
+    return fetch(path + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error(path);
+      return r.json();
+    });
+  }
+
+  function render(status, history, incidents) {
+    var app = document.getElementById("app");
+    app.textContent = "";
+    var parts = status.parts || {};
+    var states = PARTS.map(function (p) { return (parts[p[0]] || {}).state || "down"; });
+    var anyDown = states.indexOf("down") >= 0, anyLate = states.indexOf("delayed") >= 0, anyOff = states.indexOf("not_connected") >= 0;
+    var head = el("div", "card head");
+    var line = el("span", "headline");
+    var dot = el("span", "dot");
+    dot.setAttribute("aria-hidden", "true");
+    dot.style.background = anyDown || anyLate ? "var(--amber)" : "var(--green)";
+    line.appendChild(dot);
+    line.appendChild(document.createTextNode(anyDown ? "Some parts are not working" : anyLate ? "Some parts are running late"
+      : anyOff ? "Everything connected is running" : "Everything is running"));
+    head.appendChild(line);
+    var t = ist(status.checked_at);
+    head.appendChild(el("span", "when mono", "checked " + pad(t.getUTCHours()) + ":" + pad(t.getUTCMinutes()) + ":" + pad(t.getUTCSeconds())
+      + " IST · " + WEEK[t.getUTCDay()] + " " + pad(t.getUTCDate()) + " " + MONTHS[t.getUTCMonth()]));
+    var minutesOld = (Date.now() / 1000 - status.checked_at) / 60;
+    app.appendChild(head);
+    if (minutesOld > 20) {
+      var stale = el("div", "card head");
+      stale.appendChild(el("span", "small", "The last check is " + Math.round(minutesOld) + " minutes old. The checker runs every 5 minutes and may be late; this page shows the last result it saved."));
+      app.appendChild(stale);
+    }
+
+    var list = el("div", "card parts");
+    var days = (history && history.days) || {};
+    var todayKey = dayKey(t);
+    PARTS.forEach(function (p, i) {
+      var info = parts[p[0]] || {};
+      var st = STATE[states[i]] || STATE.down;
+      var row = el("div", "part");
+      row.appendChild(el("span", "name", p[1]));
+      var s = el("span", "state", st[0]);
+      s.style.color = st[1];
+      row.appendChild(s);
+      if (info.note) row.appendChild(el("span", "note", info.note));
+      var bar = el("span", "days");
+      bar.setAttribute("aria-hidden", "true");
+      for (var k = 59; k >= 0; k--) {
+        var d = dayKey(new Date(t.getTime() - k * 86400000));
+        var rec = (days[d] || {})[p[0]];
+        var c = el("span");
+        c.style.background = !rec || !rec[1] ? "var(--none)" : rec[0] < rec[1] ? "var(--amber)" : "var(--day)";
+        bar.appendChild(c);
+      }
+      row.appendChild(bar);
+      row.appendChild(el("span", "small", "60 days ago"));
+      var today = (days[todayKey] || {})[p[0]] || [0, 0];
+      row.appendChild(el("span", "small r", today[1] ? pct(today[0], today[1]) + " today" : states[i] === "not_connected" ? "" : "No checks today"));
+      list.appendChild(row);
+    });
+    app.appendChild(list);
+
+    var past = el("div", "card past");
+    past.appendChild(el("h2", null, "What went wrong recently"));
+    var items = (incidents || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 10);
+    if (!items.length) {
+      var none = el("div", "item");
+      none.appendChild(el("span", "d mono", ""));
+      none.appendChild(el("span", "small", "Nothing to report."));
+      past.appendChild(none);
+    }
+    items.forEach(function (x) {
+      var it = el("div", "item");
+      var parts2 = String(x.date || "").split("-");
+      it.appendChild(el("span", "d mono", parts2.length === 3 ? parts2[2] + " " + MONTHS[+parts2[1] - 1] : String(x.date || "")));
+      var tx = el("span", "t");
+      tx.appendChild(el("span", null, x.what || ""));
+      if (x.effect) tx.appendChild(el("span", "small", x.effect));
+      it.appendChild(tx);
+      past.appendChild(it);
+    });
+    app.appendChild(past);
+  }
+
+  function fail() {
+    var app = document.getElementById("app");
+    app.textContent = "";
+    var c = el("div", "card head");
+    c.appendChild(el("span", null, "This page could not load the latest check. Reload in a minute. To reach the SOC now, use the SOC line in your contract."));
+    app.appendChild(c);
+  }
+
+  function load() {
+    Promise.all([getJson("data/status.json"), getJson("data/history.json").catch(function () { return { days: {} }; }),
+                 getJson("incidents.json").catch(function () { return []; })])
+      .then(function (r) { render(r[0], r[1], r[2]); })
+      .catch(fail);
+  }
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>
