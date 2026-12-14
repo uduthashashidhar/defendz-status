@@ -1,25 +1,25 @@
 {
- "checked_at": 1797221919,
+ "checked_at": 1797283194,
  "parts": {
   "alerts": {
-   "note": "The platform does not answer right now.",
-   "state": "down"
+   "note": "WhatsApp and Phone calls not connected yet.",
+   "state": "running"
   },
   "intel": {
-   "note": "The platform does not answer right now.",
-   "state": "down"
+   "note": "",
+   "state": "running"
   },
   "monitoring": {
-   "note": "The platform does not answer right now.",
-   "state": "down"
+   "note": "",
+   "state": "running"
   },
   "portal": {
    "note": "",
    "state": "running"
   },
   "reports": {
-   "note": "The platform does not answer right now.",
-   "state": "down"
+   "note": "",
+   "state": "running"
   }
  }
 }
