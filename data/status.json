@@ -1,0 +1,25 @@
+{
+ "checked_at": 1797221919,
+ "parts": {
+  "alerts": {
+   "note": "The platform does not answer right now.",
+   "state": "down"
+  },
+  "intel": {
+   "note": "The platform does not answer right now.",
+   "state": "down"
+  },
+  "monitoring": {
+   "note": "The platform does not answer right now.",
+   "state": "down"
+  },
+  "portal": {
+   "note": "",
+   "state": "running"
+  },
+  "reports": {
+   "note": "The platform does not answer right now.",
+   "state": "down"
+  }
+ }
+}
